@@ -6,6 +6,11 @@ const envSchema = z.object({
   PUBLIC_BASE_URL: z.url(),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
+  // Comma-separated proxy addresses/CIDRs whose X-Forwarded-For we believe. Unset means trust nobody.
+  TRUST_PROXY: z
+    .string()
+    .optional()
+    .transform((value) => (value ? value.split(",").map((part) => part.trim()).filter(Boolean) : false)),
   RATE_LIMIT_SHORTEN_MAX: z.coerce.number().int().positive().default(10),
   RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().positive().default(60),
 })

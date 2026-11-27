@@ -9,7 +9,8 @@ A URL shortener built with TypeScript, Fastify, Postgres and Redis, with a focus
 - `POST /shorten` creates a random 7-character base62 code (`http`/`https` URLs only)
 - `GET /:code` redirects (302), served from Redis when cached and falling back to Postgres if Redis is down
 - Redis-backed rate limiting on `POST /shorten` (fixed window, per IP, fails open)
-- SQL migrations, graceful shutdown, multi-stage Docker image running as a non-root user
+- nginx in front of 3 app replicas (real client IP and request id passed through), separate `/health/live` and `/health/ready` checks
+- SQL migrations, graceful shutdown with a force-exit timer, multi-stage Docker image running as a non-root user
 - Redirect benchmarks with k6 in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 
 ## Stack
@@ -27,7 +28,7 @@ A URL shortener built with TypeScript, Fastify, Postgres and Redis, with a focus
 **Everything in Docker (one command):**
 
 ```bash
-docker compose up --build    # Postgres, Redis, migrations, then the app on http://localhost:3001
+docker compose up --build    # Postgres, Redis, migrations, 3 app replicas, then nginx on http://localhost:3001
 # port taken? APP_PORT=3999 docker compose up --build
 ```
 
@@ -41,6 +42,8 @@ npm run migrate
 npm run dev                             # PORT from .env, check /health
 npm test
 ```
+
+**Check the load balancer** (with the full stack running): `load-tests/verify-lb.sh`
 
 
 

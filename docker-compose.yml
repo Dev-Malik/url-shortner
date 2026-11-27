@@ -1,9 +1,11 @@
-# Services: app, postgres, redis (with healthchecks), later nginx + multiple app replicas.
+# Services: nginx (public entrance) -> 3 app replicas -> postgres + redis, plus a one-shot migrate job.
 x-app-env: &app-env
   PORT: 3000
   PUBLIC_BASE_URL: http://localhost:${APP_PORT:-3001}
   DATABASE_URL: postgres://shadow:debu@postgres:5432/urlshort
   REDIS_URL: redis://redis:6379
+  # The app is only reachable through nginx, so believe X-Forwarded-For from private (Docker network) addresses.
+  TRUST_PROXY: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 
 services:
   postgres:
@@ -41,10 +43,11 @@ services:
       postgres:
         condition: service_healthy
 
+  # No published port: three replicas can't share one host port, and visitors should go through nginx.
   app:
     build: .
-    ports:
-      - "${APP_PORT:-3001}:3000"
+    deploy:
+      replicas: 3
     environment: *app-env
     depends_on:
       migrate:
@@ -52,11 +55,21 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
       timeout: 3s
       retries: 3
       start_period: 5s
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${APP_PORT:-3001}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
 
 volumes:
   pgdata:
