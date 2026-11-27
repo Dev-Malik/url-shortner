@@ -3,12 +3,20 @@ import { buildApp } from "./app.js"
 import { config } from "./config.js"
 import { pool } from "./db/pool.js"
 import { redis } from "./cache/redis.js"
+import { flushClicks } from "./services/analyticsService.js"
 import { isShuttingDown, markShuttingDown } from "./lib/lifecycle.js"
 
 // Docker sends SIGKILL after 10s, so give up a little earlier and exit on our own terms.
 const SHUTDOWN_TIMEOUT_MS = 8000
+const CLICK_FLUSH_INTERVAL_MS = 10_000
 
 const app = buildApp()
+
+// Every replica runs this. Overlapping runs are fine: flushClicks never hands the same clicks to two callers.
+const flushTimer = setInterval(() => {
+  void flushClicks().catch((err) => app.log.warn(err, "click flush failed"))
+}, CLICK_FLUSH_INTERVAL_MS)
+flushTimer.unref()
 
 // Docker stops a container by sending SIGTERM and waits ~10s before killing it.
 // Finish in-flight requests and close connections cleanly instead of being killed mid-request.
@@ -21,7 +29,10 @@ async function shutdown(signal: string) {
   }, SHUTDOWN_TIMEOUT_MS).unref()
   app.log.info(`${signal} received, shutting down`)
   try {
+    clearInterval(flushTimer)
     await app.close()
+    // Last chance to save clicks still sitting in Redis before this replica goes away.
+    await flushClicks().catch((err) => app.log.error(err, "final click flush failed"))
     await pool.end()
     redis.disconnect()
     process.exit(0)

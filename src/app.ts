@@ -3,6 +3,7 @@ import Fastify from "fastify"
 import { healthRoutes } from "./routes/health.js"
 import { shortenRoutes } from "./routes/shorten.js"
 import { redirectRoutes } from "./routes/redirect.js"
+import { statsRoutes } from "./routes/stats.js"
 import { config } from "./config.js"
 
 interface BuildAppOptions {
@@ -14,6 +15,7 @@ export function buildApp({ trustProxy = config.TRUST_PROXY }: BuildAppOptions = 
     const app = Fastify({logger:true, trustProxy, requestIdHeader: "x-request-id"})
     app.register(healthRoutes)
     app.register(shortenRoutes)
+    app.register(statsRoutes)
     app.register(redirectRoutes)
     return app
 }
