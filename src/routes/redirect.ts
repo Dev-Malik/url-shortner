@@ -1,8 +1,9 @@
 // GET /:code - look up the code (cache first, then Postgres), respond with a redirect (301 or 302), record a click.
 import type { FastifyInstance } from "fastify"
 import { resolveCode } from "../services/urlService.js"
+import { recordClick } from "../services/analyticsService.js"
 
-const CODE_PATTERN = /^[0-9A-Za-z]{1,32}$/
+export const CODE_PATTERN = /^[0-9A-Za-z]{1,32}$/
 
 export async function redirectRoutes(app: FastifyInstance) {
   app.get<{ Params: { code: string } }>("/:code", async (request, reply) => {
@@ -17,6 +18,8 @@ export async function redirectRoutes(app: FastifyInstance) {
       return reply.status(404).send({ error: "Not found" })
     }
 
+    // Not awaited: counting must never delay the redirect (recordClick swallows its own errors).
+    void recordClick(code)
     return reply.redirect(longUrl, 302)
   })
 }
