@@ -12,6 +12,7 @@ const envSchema = z.object({
     .optional()
     .transform((value) => (value ? value.split(",").map((part) => part.trim()).filter(Boolean) : false)),
   RATE_LIMIT_SHORTEN_MAX: z.coerce.number().int().positive().default(10),
+  RATE_LIMIT_STATS_MAX: z.coerce.number().int().positive().default(60),
   RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().positive().default(60),
 })
 

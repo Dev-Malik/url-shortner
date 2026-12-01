@@ -6,9 +6,10 @@ A URL shortener built with TypeScript, Fastify, Postgres and Redis, with a focus
 
 ## Features
 
-- `POST /shorten` creates a random 7-character base62 code (`http`/`https` URLs only)
+- `POST /shorten` creates a random 7-character base62 code (`http`/`https` URLs only), or your own `alias`, optionally with `expiresInSeconds`
 - `GET /:code` redirects (302), served from Redis when cached and falling back to Postgres if Redis is down
-- Redis-backed rate limiting on `POST /shorten` (fixed window, per IP, fails open)
+- `GET /stats/:code` returns click counts (counted in Redis, flushed to Postgres in batches)
+- Redis-backed rate limiting on `POST /shorten` and `GET /stats/:code` (fixed window, per IP, fails open)
 - nginx in front of 3 app replicas (real client IP and request id passed through), separate `/health/live` and `/health/ready` checks
 - SQL migrations, graceful shutdown with a force-exit timer, multi-stage Docker image running as a non-root user
 - Redirect benchmarks with k6 in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
