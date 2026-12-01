@@ -57,3 +57,31 @@ Design decisions and tradeoffs: what was chosen, why, and what would be better i
 - Plain SQL files applied in order by a one-shot job that finishes before the app starts. Each runs in a transaction recorded in `schema_migrations`.
 - Safe because only one migrator runs. Running them at app boot with several replicas would need a lock (e.g. a Postgres advisory lock).
 - `002` adds a column with a constant default, which Postgres 11+ does instantly. A volatile default or a huge table would need a batched backfill and a `lock_timeout`.
+
+## Custom aliases
+
+- `alias` is 3-32 letters or digits (the same characters a code can have), taken on a first-come basis. The `UNIQUE` constraint decides a tie, and the loser gets `409`. There is no "check, then insert", because two requests could both pass the check.
+- Reserved words (`health`, `stats`, `shorten`, any letter case) are rejected, because those paths belong to the app.
+- An alias stays taken even after its link expires, since the row remains. **Alternative:** let an expired alias be reclaimed with `INSERT ... ON CONFLICT DO UPDATE ... WHERE expires_at < now()`. Friendlier, but the old click count would need resetting.
+- Not done: blocking misleading words (e.g. "login"). Aliases make convincing phishing links easy; the rate limiter on `/shorten` is the only brake. **Alternative:** a blocklist, or requiring an account.
+
+## Link expiry
+
+- `expiresInSeconds` (1 to one year) becomes `expires_at = now() + N seconds`, computed by Postgres so replicas with different clocks agree.
+- The cache stores the URL together with the moment it expires: `{"url": "...", "expiresAt": <epoch ms or null>}`. Every cache hit compares `expiresAt` with the current time, and an expired entry is deleted and treated as a miss, so the request falls through to Postgres (which refuses it). Without this, a cached link would keep redirecting for up to the cache's 1 hour TTL after it expired.
+- Entries written before this format existed are plain URLs. They are read as "never expires", so a deploy needs no cache flush.
+- Two safeguards, so neither has to be perfect alone: the check on read, and a Redis TTL of `min(1 hour, time left)` so Redis forgets the entry by itself on time. The check uses each replica's own clock against a time computed by the database, so a badly drifting clock could serve a link a little late; the TTL is counted down by Redis's single clock, which bounds that error. A link with under a second left is not cached at all.
+- **Alternative:** only one of the two. TTL alone has no format change; the check alone is exact to the millisecond but trusts every replica's clock.
+- Expired and unknown codes both answer `404`. **Alternative:** `410 Gone` for expired, which is more accurate but reveals the code once existed.
+
+## Protecting `/stats`
+
+- `/stats/:code` uses the same Redis rate limiter as `/shorten`, with its own counter and a more generous limit (60 per window). It is still public: anyone with a code can read its count.
+
+## Cleaning up expired links
+
+- Expired links already stop redirecting, but their rows kept the alias taken and the space used. An hourly job on every replica deletes rows that expired more than 30 days ago (the grace period keeps click stats readable for a while).
+- Deleted in batches of 1000 with `FOR UPDATE SKIP LOCKED`, so each lock is short and replicas running at once skip rows another one holds instead of waiting. Without batching, one huge `DELETE` could hold locks long enough to stall redirects.
+- `003_index_expires_at.sql` adds a partial index (links that never expire are left out) so the job does not scan the whole table. It is created without `CONCURRENTLY` because migrations run in a transaction; on a very large live table that would block writes while it builds.
+- **Alternative:** a single scheduled job instead of every replica (needs a lock or a separate container, but runs the query once). Or Postgres partitioning by expiry month, where cleanup is dropping a whole partition: much faster at scale, much more setup.
+
