@@ -5,6 +5,7 @@ x-app-env: &app-env
   DATABASE_URL: postgres://shadow:debu@postgres:5432/urlshort
   REDIS_URL: redis://redis:6379
   # The app is only reachable through nginx, so believe X-Forwarded-For from private (Docker network) addresses.
+  CLICK_COUNTING_ENABLED: ${CLICK_COUNTING_ENABLED:-true}
   TRUST_PROXY: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
 
 services:

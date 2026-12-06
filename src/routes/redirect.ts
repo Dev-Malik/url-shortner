@@ -2,6 +2,7 @@
 import type { FastifyInstance } from "fastify"
 import { resolveCode } from "../services/urlService.js"
 import { recordClick } from "../services/analyticsService.js"
+import { config } from "../config.js"
 
 export const CODE_PATTERN = /^[0-9A-Za-z]{1,32}$/
 
@@ -19,7 +20,7 @@ export async function redirectRoutes(app: FastifyInstance) {
     }
 
     // Not awaited: counting must never delay the redirect (recordClick swallows its own errors).
-    void recordClick(code)
+    if (config.CLICK_COUNTING_ENABLED) void recordClick(code)
     return reply.redirect(longUrl, 302)
   })
 }

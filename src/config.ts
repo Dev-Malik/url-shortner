@@ -14,6 +14,8 @@ const envSchema = z.object({
   RATE_LIMIT_SHORTEN_MAX: z.coerce.number().int().positive().default(10),
   RATE_LIMIT_STATS_MAX: z.coerce.number().int().positive().default(60),
   RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().positive().default(60),
+  // Turn off to measure what click counting costs on the redirect path ("true"/"false"). On by default.
+  CLICK_COUNTING_ENABLED: z.stringbool().default(true),
 })
 
 export const config = envSchema.parse(process.env)
