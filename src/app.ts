@@ -1,4 +1,4 @@
-// Builds the Fastify app: registers plugins, middleware and routes. Kept separate from server.ts so tests can import it without opening a port.
+// Separate from server.ts so tests can import the app without opening a port.
 import Fastify from "fastify"
 import { healthRoutes } from "./routes/health.js"
 import { shortenRoutes } from "./routes/shorten.js"

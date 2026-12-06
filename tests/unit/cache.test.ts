@@ -37,10 +37,12 @@ describe("cache helpers when Redis is unavailable", () => {
 
     await setCachedUrl("abc123", "https://example.com", expiresAt)
 
-    const ttl = set.mock.calls[0]![3] as number
+    // The spy is typed from set's shortest overload, so read the arguments as plain values.
+    const args = set.mock.calls[0] as unknown[]
+    const ttl = args[3] as number
     expect(ttl).toBeGreaterThanOrEqual(29)
     expect(ttl).toBeLessThanOrEqual(30)
-    expect(set.mock.calls[0]![1]).toBe(JSON.stringify({ url: "https://example.com", expiresAt }))
+    expect(args[1]).toBe(JSON.stringify({ url: "https://example.com", expiresAt }))
   })
 
   it("setCachedUrl skips a link with under a second left", async () => {

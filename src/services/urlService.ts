@@ -1,4 +1,3 @@
-// Business logic: create a short URL, resolve a code, handle custom aliases and expiry.
 import { pool } from "../db/pool.js";
 import { getCachedUrl, setCachedUrl } from "../cache/redis.js";
 import { generateCode } from "./codeGenerator.js";

@@ -1,4 +1,3 @@
-// Fixed-window rate limiting backed by Redis.
 import { redis } from "../cache/redis.js"
 
 export interface RateLimitResult {

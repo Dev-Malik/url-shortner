@@ -85,3 +85,13 @@ Design decisions and tradeoffs: what was chosen, why, and what would be better i
 - `003_index_expires_at.sql` adds a partial index (links that never expire are left out) so the job does not scan the whole table. It is created without `CONCURRENTLY` because migrations run in a transaction; on a very large live table that would block writes while it builds.
 - **Alternative:** a single scheduled job instead of every replica (needs a lock or a separate container, but runs the query once). Or Postgres partitioning by expiry month, where cleanup is dropping a whole partition: much faster at scale, much more setup.
 
+## Rejecting private and internal URLs
+
+- `POST /shorten` refuses URLs whose host is `localhost`, a `.local` / `.internal` name, or an IP address in loopback, private, link-local (which includes the cloud metadata address `169.254.169.254`), multicast or reserved ranges, IPv4 or IPv6. The check is `isPrivateTarget` in `src/lib/validateUrl.ts`.
+- It looks at the hostname **after** Node's URL parser has normalized it, so `http://2130706433`, `http://0x7f.1`, `http://127.1` and `http://0177.0.0.1` are all seen as `127.0.0.1`. `net.BlockList` also matches an IPv4 address hidden inside IPv6 (`::ffff:127.0.0.1`).
+- It fails closed: a URL that cannot be parsed counts as blocked.
+- **Why it matters even though the app never fetches these URLs:** a redirect is followed by the visitor's browser, not the server, so today a link to `http://localhost` can only point a visitor at their own machine or router. The check stops the shortener lending its trusted domain to links that aim at someone's internal network. It is also the first layer you need before ever adding a feature where the server fetches the target (link previews, liveness checks).
+- **What it does not catch:** there is no DNS lookup, so a public name that resolves to a private address (`127.0.0.1.nip.io`, or an attacker's own domain) passes. It also does not follow redirects, so a public URL that redirects to an internal one passes.
+- **Alternative for real SSRF defense:** if the server ever fetches submitted URLs, resolve the name, check the resulting IP, and connect to *that* IP (otherwise DNS rebinding can swap the answer between check and fetch), refuse to follow redirects automatically, and ideally run the fetcher in a container with no route to the internal network.
+- Not blocked: NAT64 addresses (`64:ff9b::/96`) and some rarely used reserved ranges. Both only matter on specific network setups.
+

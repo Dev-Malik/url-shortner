@@ -1,4 +1,3 @@
-// Postgres connection pool and a small query helper.
 import pg from "pg"
 import { config } from "../config.js"
 

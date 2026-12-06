@@ -1,10 +1,10 @@
-// POST /shorten - validate the long URL, generate a code (or use the requested alias), store it, return the short URL.
 import type { FastifyInstance } from "fastify";
 import {z} from "zod"
 import { config } from "../config.js";
 import { createShortUrl } from "../services/urlService.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { AliasTakenError } from "../lib/errors.js";
+import { isPrivateTarget } from "../lib/validateUrl.js";
 
 const MAX_EXPIRY_SECONDS = 365 * 24 * 60 * 60
 
@@ -33,6 +33,9 @@ export async function shortenRoutes(app: FastifyInstance) {
     }
 
     const { url, alias, expiresInSeconds } = parsed.data
+    if (isPrivateTarget(url)) {
+      return reply.status(400).send({ error: "That URL points to a private or internal address." })
+    }
     if (alias && RESERVED_ALIASES.has(alias.toLowerCase())) {
       return reply.status(400).send({ error: "That alias is reserved. Please choose another." })
     }

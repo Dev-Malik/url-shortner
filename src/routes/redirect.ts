@@ -1,4 +1,3 @@
-// GET /:code - look up the code (cache first, then Postgres), respond with a redirect (301 or 302), record a click.
 import type { FastifyInstance } from "fastify"
 import { resolveCode } from "../services/urlService.js"
 import { recordClick } from "../services/analyticsService.js"

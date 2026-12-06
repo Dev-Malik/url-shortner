@@ -1,4 +1,3 @@
-# CI: install, typecheck, lint, run tests against Postgres + Redis service containers.
 name: CI
 
 on:

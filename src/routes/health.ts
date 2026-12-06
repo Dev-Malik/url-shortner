@@ -1,4 +1,3 @@
-// GET /health and /health/live - the process is up. GET /health/ready - it can serve traffic right now.
 // Readiness needs Postgres (every redirect does). Redis is deliberately left out: we fail open without it.
 import type { FastifyInstance } from "fastify"
 import { pool } from "../db/pool.js"

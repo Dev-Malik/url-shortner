@@ -1,4 +1,3 @@
-// Generates short codes (base62). Start with random, compare with counter-based IDs, handle collisions.
 import { randomInt } from "node:crypto";
 
 const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"

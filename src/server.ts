@@ -1,4 +1,3 @@
-// Entry point: loads config, connects Postgres + Redis, starts listening, handles graceful shutdown.
 import { buildApp } from "./app.js"
 import { config } from "./config.js"
 import { pool } from "./db/pool.js"

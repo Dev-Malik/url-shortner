@@ -1,4 +1,3 @@
-// GET /stats/:code - how many times a short link has been followed.
 import type { FastifyInstance } from "fastify"
 import { getClickStats } from "../services/analyticsService.js"
 import { CODE_PATTERN } from "./redirect.js"

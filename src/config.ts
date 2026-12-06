@@ -1,4 +1,3 @@
-// Reads and validates environment variables (Zod) once, exports a typed config object.
 import { z } from "zod"
 
 const envSchema = z.object({

@@ -1,4 +1,3 @@
-// Fastify hook that applies rateLimiter.ts per IP / API key.
 import type { FastifyReply, FastifyRequest } from "fastify"
 import { checkRateLimit } from "../services/rateLimiter.js"
 

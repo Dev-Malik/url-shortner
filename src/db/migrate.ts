@@ -1,4 +1,3 @@
-// Runs the SQL files in migrations/ in order and records which have been applied.
 import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
